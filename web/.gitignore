@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+config.ini
+server.log
+data/
+_dev/
