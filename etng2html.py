@@ -5503,8 +5503,8 @@ def _voting(o):
                '<label class="vw-dlgrow"><input type="radio" name="vwnr" '
                'value="letters" data-vwnr><b>ABC</b>'
                '<span data-i18n="vw_froma">A to</span>'
-               '<input type="number" class="vw-anz" data-vwanz min="2" '
-               f'max="{VW_ANZ_MAX}" step="1"></label>'
+               '<input type="text" class="vw-anz" data-vwanzl maxlength="1" '
+               'autocomplete="off" spellcheck="false"></label>'
                '<div class="vw-dlgf">'
                '<button class="vw-ok" data-vwcmd="dlgok" '
                'data-i18n="vw_ok">OK</button>'
@@ -6984,7 +6984,7 @@ def convert(path, outdir, inline=True, profile=None, notes=False, eraser='auto',
 # page script). `--lang` may pin one of them; without it the browser decides.
 UI_LANGUAGES = ('de', 'en', 'fr', 'es')
 
-VERSION = 'v1.42'
+VERSION = 'v1.43'
 
 TEMPLATE = """<!DOCTYPE html>
 <html lang="__HTML_LANG__"><head><meta charset="utf-8">
@@ -12091,6 +12091,7 @@ function vwAnz(d){ return d.votes.length; }
 // umschriften -- ja").
 const VW_PALETTE=['#1e91f9','#d95913','#82226f','#d32f2f','#2f9e44',
                   '#c9a227','#4a4ad8','#8d6bd8','#00a5b5','#d94f9c'];
+const VW_MAX=10;                 // most options, numbers or letters A..J
 function vwPillen(g){
   const d=vwD(g);
   let s='';
@@ -12333,8 +12334,12 @@ function vwDlg(g, auf){
   if(!box) return;
   const d=vwD(g);
   if(auf){
+    const n=Math.max(2, Math.min(VW_MAX, d.anzahl||3));
     box.querySelectorAll('[data-vwnr]').forEach(r=>{ r.checked=(r.value===d.nr); });
-    box.querySelectorAll('[data-vwanz]').forEach(n=>{ n.value=d.anzahl; });
+    const z=box.querySelector('[data-vwanz]');        // "1 to [4]"
+    if(z) z.value=n;
+    const l=box.querySelector('[data-vwanzl]');       // "A to [D]"
+    if(l) l.value=String.fromCharCode(64+n);
     box.hidden=false;
     return;
   }
@@ -12345,11 +12350,21 @@ function vwDlgOk(g){
   if(!box) return;
   const d=vwD(g);
   const r=[...box.querySelectorAll('[data-vwnr]')].find(x=>x.checked);
-  const felder=[...box.querySelectorAll('[data-vwanz]')];
   if(r) d.nr=r.value;
-  let anzahl=parseInt(felder.length ? felder[0].value : d.anzahl, 10);
+  let anzahl=d.anzahl;
+  if(d.nr==='letters'){
+    // "A to D": the letter names the LAST option -- D means four options
+    const l=box.querySelector('[data-vwanzl]');
+    const ch=((l && l.value)||'').trim().toUpperCase();
+    const i=ch.length===1 ? ch.charCodeAt(0)-64 : 0;
+    if(i>=1) anzahl=i;                // 'A' falls through to the minimum below
+  }else{
+    const z=box.querySelector('[data-vwanz]');
+    const i=parseInt((z && z.value)||'', 10);
+    if(!isNaN(i)) anzahl=i;
+  }
   if(!(anzahl>=2)) anzahl=2;
-  if(anzahl>10) anzahl=10;
+  if(anzahl>VW_MAX) anzahl=VW_MAX;
   d.anzahl=anzahl;
   box.hidden=true;
   vwRender(g);
