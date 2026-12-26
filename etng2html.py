@@ -4104,7 +4104,9 @@ LM_R_NUMBER = 160.8               # centre of the twelve number discs
 LM_R_SCHEIBE = 28.5             # Radius einer Zahlenscheibe
 LM_R_MIN_KREIS = 117.8          # gepunkteter Minutenkreis
 LM_R_MIN_NUMBER = 85.6            # centre of the minute numbers
-LM_MIN_LEN, LM_MIN_W = 158.0, 24.0   # langer Zeiger (orange)
+# the minute hand stops short of the hour digits (the digits reach down to
+# LM_R_NUMBER - 12.7), so it never runs under them
+LM_MIN_LEN, LM_MIN_W = 146.0, 24.0   # langer Zeiger (orange)
 LM_STD_LEN, LM_STD_W = 88.0, 18.0    # kurzer Zeiger (dunkelrot)
 LM_MIN_KOPF, LM_STD_KOPF = 23.0, 15.0     # round widening on the hand
 LM_NABE = 9.4                   # white knob in the centre
@@ -4113,9 +4115,10 @@ LM_BUTTON = dict(cx=444.0, cy=408.0, w=88.0, h=54.0, dreh=-36.0)
 LM_COLORS = {'rot': ('#F4694F', '#DC3B22', '#B42A12', '#A82A10'),
              'blau': ('#86CFEC', '#4AA6DC', '#2E86BC', '#2E7FB0'),
              'gruen': ('#AAD468', '#7FB63A', '#5E9426', '#4F8222')}
-# colour per hour number -- in the original 12 red, 1 blue, 2 green, 3 blue, 4 red,
-# 5 green, 6 red, 7 blue, 8 green, 9 red, 10 blue, 11 green.
-LM_SCHEIBE = {1: 'blau', 2: 'gruen', 3: 'blau', 4: 'rot', 5: 'gruen',
+# colour per hour number: blue, green, red repeating, so the quarters
+# (3, 6, 9, 12) are red. The template swaps the colours of 3 and 4
+# (3 blue, 4 red); that is repaired here.
+LM_SCHEIBE = {1: 'blau', 2: 'gruen', 3: 'rot', 4: 'blau', 5: 'gruen',
               6: 'rot', 7: 'blau', 8: 'gruen', 9: 'rot', 10: 'blau',
               11: 'gruen', 12: 'rot'}
 # digits as PATHS, not as a font: the widget must look the same
@@ -6984,7 +6987,7 @@ def convert(path, outdir, inline=True, profile=None, notes=False, eraser='auto',
 # page script). `--lang` may pin one of them; without it the browser decides.
 UI_LANGUAGES = ('de', 'en', 'fr', 'es')
 
-VERSION = 'v1.43'
+VERSION = 'v1.44'
 
 TEMPLATE = """<!DOCTYPE html>
 <html lang="__HTML_LANG__"><head><meta charset="utf-8">
