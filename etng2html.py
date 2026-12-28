@@ -2899,6 +2899,49 @@ def _charts(o, ch):
         'data-fixed="1" data-ch-win=""></div></foreignObject></g>']
 
 
+# ------------------------------------------- Calculator (Calculator.swf)
+# No state: `<State/>` is empty and the keypad lives only in the SWF, so the
+# resource name behind `<Source>` decides which calculator it is. Function set
+# from the reference file, arithmetic as a school calculator (see kaPress).
+# The keypad is HTML in the <foreignObject>, as in the chart maker.
+KA_KINDS = {'calculator.swf': 'simple',
+            'scientificcalculator.swf': 'scientific'}
+KA_BUILT = ('simple', 'scientific')
+KA_W, KA_H = 237.0, 352.0               # widget box in the reference file
+
+
+def _ka_kind(o):
+    """Which calculator a <Widget> is -- from its resource name.
+
+    A state is not available (empty <State/>), so the SWF name is the only
+    clue: resources/<guid>/Calculator.swf vs. ScientificCalculator.swf."""
+    guid = (o.el.findtext('Source') or '').strip()
+    if not guid:
+        return None
+    pre = 'resources/' + guid.replace('\\', '/') + '/'
+    for n in o.assets.names:
+        rest = n[len(pre):] if n.startswith(pre) else ''
+        if rest and '/' not in rest and rest.lower().endswith('.swf'):
+            kind = KA_KINDS.get(rest.lower())
+            if kind:
+                return kind
+    return None
+
+
+def _calculator(o, kind):
+    """Calculator: empty window in the SVG, keypad and arithmetic in kaInit."""
+    o.report['calculator'] = o.report.get('calculator', 0) + 1
+    uid = (o.el.get('Id') or 'ka').replace('-', '')[:10]
+    return [
+        f'<g class="ka" data-ka="1" data-ka-kind="{kind}" '
+        f'data-ka-w="{fmt(o.w)}" data-ka-h="{fmt(o.h)}" '
+        f'data-ka-uid="{uid}">',
+        f'<foreignObject class="ka-fo" x="0" y="0" width="{fmt(o.w)}" '
+        f'height="{fmt(o.h)}">',
+        '<div xmlns="http://www.w3.org/1999/xhtml" class="ka-win" '
+        'data-fixed="1" data-ka-win=""></div></foreignObject></g>']
+
+
 # ------------------------------------------- PictureReveal (Flash-Puzzle)
 # Easiteach embeds this widget in many files: a cover of
 # tiles over the page image that drops away tile by tile on click (below
@@ -2961,6 +3004,10 @@ def _pz_path(x, y, tw, th, dirn):
 
 def _picture_reveal(o):
     """PictureReveal: tile cover over the page image (see PZ_* above)."""
+    # The calculators carry NO state -- the SWF name decides (see _ka_kind).
+    kind = _ka_kind(o)
+    if kind in KA_BUILT:
+        return _calculator(o, kind)
     st = o.el.find('State')
     sroot = None
     if st is not None and (st.text or '').strip():
@@ -6987,7 +7034,7 @@ def convert(path, outdir, inline=True, profile=None, notes=False, eraser='auto',
 # page script). `--lang` may pin one of them; without it the browser decides.
 UI_LANGUAGES = ('de', 'en', 'fr', 'es')
 
-VERSION = 'v1.44'
+VERSION = 'v1.45'
 
 TEMPLATE = """<!DOCTYPE html>
 <html lang="__HTML_LANG__"><head><meta charset="utf-8">
@@ -7630,6 +7677,61 @@ TEMPLATE = """<!DOCTYPE html>
    border-radius:50%;background:#141414;cursor:pointer;position:relative}
  .ch-rb input:checked::after{content:'';position:absolute;left:3px;top:3px;
    width:10px;height:10px;border-radius:50%;background:#6a2fe0}
+/* ---------- Calculator (Calculator.swf) ------------------------------ */
+ .ka-fo{overflow:hidden}
+ .ka-win{width:100%;height:100%;display:flex;align-items:center;justify-content:center;
+   box-sizing:border-box}
+ .ka-panel{flex:0 0 auto;width:237px;height:352px;box-sizing:border-box;border-radius:7px;
+   padding:6px 7px 7px;display:flex;flex-direction:column;transform-origin:50% 50%;
+   background:linear-gradient(180deg,#b3aeea 0%,#8f86dc 12%,#6f63cd 60%,#5247b4 100%);
+   box-shadow:inset 0 0 0 1px #4a3f9e;user-select:none;-webkit-user-select:none;
+   font-family:Arial,Helvetica,sans-serif}
+ .ka-disp{flex:0 0 54px;margin:2px 4px 6px;border-radius:5px;box-sizing:border-box;
+   display:flex;align-items:flex-end;justify-content:space-between;padding:2px 8px 3px;
+   background:linear-gradient(180deg,#9aa3bb 0%,#c9d0e6 22%,#d5d9e8 100%);
+   border:1px solid #7f88a4;color:#111;overflow:hidden;white-space:nowrap}
+ .ka-num{margin-left:auto;font:400 34px/1 Arial,Helvetica,sans-serif}
+ .ka-angle{display:flex;gap:4px;align-self:flex-end;margin-bottom:3px;
+   font:700 9px/1 Arial,Helvetica,sans-serif;letter-spacing:.3px;color:#5a6274}
+ .ka-angle span{padding:1px 3px;border-radius:2px}
+ .ka-angle span.ka-on{background:#111;color:#fff}
+ .ka-pad{flex:1 1 auto;border-radius:6px;padding:6px;display:grid;
+   grid-template-columns:repeat(4,1fr);grid-auto-rows:1fr;gap:5px;
+   background:linear-gradient(180deg,#3b3745,#33313c 45%,#2c2a34)}
+ .ka-k{display:flex;align-items:center;justify-content:center;border:none;margin:0;
+   padding:0;border-radius:6px;cursor:pointer;font:700 19px/1 Arial,Helvetica,sans-serif;
+   color:#1b1b21;text-shadow:0 1px 0 rgba(255,255,255,.5);
+   box-shadow:0 1px 0 rgba(0,0,0,.45)}
+ .ka-k:active{filter:brightness(.88)}
+ .ka-k-g{background:linear-gradient(180deg,#e3e7ef,#b7c0d1 60%,#98a3b8);font-size:12px}
+ .ka-k-l{background:linear-gradient(180deg,#a595d6,#7f6cc0 60%,#63509f);color:#fff;
+   text-shadow:0 1px 0 rgba(0,0,0,.4);font-size:15px}
+ .ka-k-k{background:linear-gradient(180deg,#6b6f78,#2f3038 55%,#15151a);color:#fff;
+   text-shadow:0 1px 0 rgba(0,0,0,.5);font-size:18px}
+ .ka-k-w{background:linear-gradient(180deg,#f2f4f8,#cdd3e0 60%,#aab2c4);font-size:22px}
+ .ka-k-b{background:linear-gradient(180deg,#5a8fd0,#2f68b4 60%,#1f4d95);color:#fff;
+   text-shadow:0 1px 0 rgba(0,0,0,.4);font-size:22px}
+ .ka-span{grid-column:span 2}
+ .ka-sci{padding:5px 6px 6px}
+ .ka-sci .ka-disp{flex:0 0 58px;padding:1px 7px 3px}
+ .ka-sci .ka-num{font-size:28px}
+ .ka-top{display:flex;gap:4px;margin:1px 3px 5px;flex:0 0 58px}
+ .ka-top .ka-disp{flex:1 1 auto;margin:0;height:auto}
+ .ka-shift{flex:0 0 42px;border-radius:5px;font:700 9px/1 Arial,Helvetica,sans-serif;
+   letter-spacing:.4px;color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.4);
+   background:linear-gradient(180deg,#6a5cc6,#493c9d 60%,#34287a)}
+ .ka-shift.ka-on{background:linear-gradient(180deg,#f6cf62,#e0a413 60%,#b98206);
+   color:#1b1b21;text-shadow:none}
+ .ka-s{visibility:hidden;background:#c62828!important;color:#fff!important}
+ .ka-s.ka-on{visibility:visible}
+ .ka-k.ka-sm{font-size:9px}
+ .ka-pad-8{grid-template-columns:repeat(8,1fr);gap:4px;padding:5px}
+ .ka-pad-8 .ka-k{font-size:13px;border-radius:5px}
+ .ka-pad-8 .ka-k-w{font-size:16px}
+ .ka-pad-8 .ka-k-b{font-size:16px}
+ .ka-pad-8 .ka-k-k{font-size:14px}
+ .ka-pad-8 .ka-k-l{font-size:12px}
+ .ka-pad-8 .ka-k-g{font-size:10px}
 </style></head><body __KOEPER__>
 __PAGES__
 __AUDIO__
@@ -9778,6 +9880,8 @@ document.querySelectorAll('.page svg').forEach(svg=>{
     // of the window stays draggable -- a blanket .ch-win guard made the whole
     // widget immovable.
     if(evt.target.closest && evt.target.closest('.ch-win .ch-table,.ch-win .ch-foot')) return;
+    // calculator: the whole keypad is controls (buttons), no handle
+    if(evt.target.closest && evt.target.closest('.ka-win')) return;
 
     // audio bar: click or drag seeks to that spot. Must stand BEFORE the
     // object logic -- otherwise the grab would count as a click on the widget
@@ -13664,6 +13768,464 @@ function chInit(g){
   });
 }
 document.querySelectorAll('g[data-ch]').forEach(g=>chInit(g));
+
+/* ---------- Calculator (Calculator.swf) ------------------------------ */
+// Keypad and function set from the reference file; the arithmetic is a school
+// calculator: × and ÷ before + and −, brackets. Function keys stand in front
+// of their argument (sin 30 = 0.5), x², 1/x and n! work on the value shown.
+const KA_I18N={
+ de:{ka_bs:'Rücktaste',ka_err:'Fehler'},
+ en:{ka_bs:'Backspace',ka_err:'Error'},
+ fr:{ka_bs:'Retour arrière',ka_err:'Erreur'},
+ es:{ka_bs:'Retroceso',ka_err:'Error'}
+};
+Object.keys(KA_I18N).forEach(k=>{ if(I18N[k]) Object.assign(I18N[k],KA_I18N[k]); });
+function kaW(k){ const t=I18N[uiSprache]||I18N.en; return (t&&t[k])||k; }
+function kaEsc(s){ return String(s===undefined||s===null?'':s)
+  .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+  .replace(/"/g,'&quot;'); }
+// decimal separator of the UI language (de/fr/es comma, en dot)
+function kaDec(){ return (uiSprache==='en')?'.':','; }
+// design size of each keypad = the widget box in the reference file
+const KA_SIZE={simple:[237,352],scientific:[449,316]};
+const KA_W=237, KA_H=352;
+// rows of keys: [key, columns, style]; style g=grey l=purple k=dark w=white
+// b=blue. The scientific keypad has eight columns.
+const KA_LAYOUT={
+ simple:[
+  [['bs',2,'g'],['ce',1,'g'],['c',1,'g']],
+  [['mc',1,'l'],['m+',1,'l'],['m-',1,'l'],['mr',1,'l']],
+  [['inv',1,'k'],['neg',1,'k'],['pct',1,'k'],['sqrt',1,'k']],
+  [['7',1,'w'],['8',1,'w'],['9',1,'w'],['mul',1,'k']],
+  [['4',1,'w'],['5',1,'w'],['6',1,'w'],['div',1,'k']],
+  [['1',1,'w'],['2',1,'w'],['3',1,'w'],['add',1,'k']],
+  [['0',1,'w'],['dot',1,'w'],['eq',1,'b'],['sub',1,'k']]
+ ],
+ scientific:[
+  [['pi',1,'l'],['int',1,'l'],['lparen',1,'l'],['rparen',1,'l'],
+   ['bs',2,'g'],['ce',1,'g'],['c',1,'g']],
+  [['ln',1,'l'],['fact',1,'l'],['exp',1,'l'],['mc',1,'l'],
+   ['drg',1,'k'],['neg',1,'k'],['pct',1,'k'],['div',1,'k']],
+  [['log',1,'l'],['inv',1,'l'],['root',1,'l'],['mr',1,'l'],
+   ['7',1,'w'],['8',1,'w'],['9',1,'w'],['mul',1,'k']],
+  [['sinh',1,'l'],['sin',1,'l'],['pow',1,'l'],['ms',1,'l'],
+   ['4',1,'w'],['5',1,'w'],['6',1,'w'],['sub',1,'k']],
+  [['cosh',1,'l'],['cos',1,'l'],['sqrt',1,'l'],['m+',1,'l'],
+   ['1',1,'w'],['2',1,'w'],['3',1,'w'],['add',1,'k']],
+  [['tanh',1,'l'],['tan',1,'l'],['sq',1,'l'],['m-',1,'l'],
+   ['0',2,'w'],['dot',1,'w'],['eq',1,'b']]
+ ]
+};
+const KA_LABEL={ce:'CE',c:'C',mc:'mc','m+':'m+','m-':'m\u2212',mr:'mr',ms:'ms',
+  inv:'1/x',neg:'+/\u2212',pct:'%',sqrt:'\u221a',mul:'\u00d7',div:'\u00f7',add:'+',
+  sub:'\u2212',eq:'=',dot:'.',pi:'\u03c0',int:'int',lparen:'(',rparen:')',
+  ln:'ln',log:'log',fact:'n!',exp:'exp',drg:'drg',root:'\u02e3\u221ay',
+  pow:'y\u02e3',sq:'x\u00b2',sin:'sin',cos:'cos',tan:'tan',sinh:'sinh',
+  cosh:'cosh',tanh:'tanh',shift:'SHIFT',e:'e',ex:'e\u02e3',tenx:'10\u02e3',
+  asin:'sin\u207b\u00b9',acos:'cos\u207b\u00b9',atan:'tan\u207b\u00b9',
+  asinh:'sinh\u207b\u00b9',acosh:'cosh\u207b\u00b9',atanh:'tanh\u207b\u00b9',
+  cbrt:'\u221b',cube:'x\u00b3'};
+// SHIFT layer, as on the school calculator: e sits on pi, e^x on ln, 10^x on
+// log, the inverse functions on sin/cos/tan and sinh/cosh/tanh, the cube root
+// on sqrt and x^3 on x^2.
+const KA_SHIFT={pi:'e',ln:'ex',log:'tenx',sin:'asin',cos:'acos',tan:'atan',
+  sinh:'asinh',cosh:'acosh',tanh:'atanh',sqrt:'cbrt',sq:'cube'};
+function kaLabel(k){ return (k==='bs')?kaW('ka_bs'):(KA_LABEL[k]!==undefined?KA_LABEL[k]:k); }
+function kaFmt(x){
+  if(!isFinite(x)) return kaW('ka_err');
+  if(x===0) return '0';
+  const a=Math.abs(x);
+  let s;
+  if(a>=1e12||a<1e-9){
+    s=x.toExponential(11).replace(/(\\.\\d*[1-9])0+e/,'$1e').replace(/\\.0+e/,'e');
+  } else {
+    s=String(Number(x.toPrecision(12)));
+  }
+  return s.replace('.',kaDec());
+}
+function kaState(g){
+  if(g._ka) return g._ka;
+  g._ka={val:0,entry:null,acc:null,op:null,stack:[],fresh:true,arg:false,
+         mem:0,err:false,lastOp:null,lastArg:null,ang:'deg',shift:false};
+  return g._ka;
+}
+const KA_PREC={add:1,sub:1,mul:2,div:2,exp:3,pow:3,root:3};
+// right associative: y^x, x-root-y
+const KA_RIGHT={pow:1,root:1};
+// in front of the argument
+const KA_PREFIX={sqrt:1,int:1,ln:1,log:1,sin:1,cos:1,tan:1,sinh:1,cosh:1,tanh:1,
+  ex:1,tenx:1,asin:1,acos:1,atan:1,asinh:1,acosh:1,atanh:1,cbrt:1};
+// on the value shown
+const KA_UNARY={inv:1,sq:1,fact:1,cube:1};
+function kaVal(st){ return st.entry!==null?Number(st.entry):st.val; }
+function kaShow(g,st){
+  const d=g.querySelector('[data-ka-disp]');
+  if(d){
+    if(st.err) d.textContent=kaW('ka_err');
+    else d.textContent=(st.entry!==null)?st.entry.replace('.',kaDec()):kaFmt(st.val);
+  }
+  const ang=g.querySelector('[data-ka-angle]');
+  if(ang){
+    ang.querySelectorAll('[data-ka-m]').forEach(m=>{
+      m.classList.toggle('ka-on',m.dataset.kaM===st.ang);
+    });
+  }
+  const sh=g.querySelector('[data-ka-s]');
+  if(sh) sh.classList.toggle('ka-on',!!st.shift);
+  const shb=g.querySelector('[data-ka-k="shift"]');
+  if(shb) shb.classList.toggle('ka-on',!!st.shift);
+}
+function kaZero(st){
+  st.val=0; st.entry=null; st.fresh=true; st.err=false; st.arg=false;
+  st.stack=[]; st.acc=null; st.op=null; st.lastOp=null;
+}
+// one operation; null = not computable (division by zero, overflow, ...)
+function kaApply(a,o,b){
+  let r;
+  if(o==='add') r=a+b;
+  else if(o==='sub') r=a-b;
+  else if(o==='mul') r=a*b;
+  else if(o==='div'){ if(b===0) return null; r=a/b; }
+  else if(o==='exp') r=a*Math.pow(10,b);
+  else if(o==='pow'){
+    if(a===0&&b===0) return null;            // 0^0: error, as on the school calculator
+    if(a<0&&Math.abs(b-Math.round(b))>1e-12) return null;
+    r=Math.pow(a,b);
+  }
+  else if(o==='root'){
+    if(b===0) return null;
+    if(a<0){
+      if(Math.abs(b-Math.round(b))>1e-12||Math.round(b)%2===0) return null;
+      r=-(Math.round(b)===3?Math.cbrt(-a):Math.pow(-a,1/b));
+    } else r=(Math.round(b)===3)?Math.cbrt(a):Math.pow(a,1/b);
+  }
+  else return null;
+  return isFinite(r)?r:null;
+}
+function kaFact(n){
+  if(n<0||n>170||Math.abs(n-Math.round(n))>1e-12) return null;
+  let r=1;
+  for(let i=2;i<=Math.round(n);i++) r*=i;
+  return r;
+}
+function kaRad(st,x){
+  // full turns are dropped BEFORE the conversion: 1e9 degrees would otherwise
+  // lose its last digits in the radian value
+  if(st.ang==='deg'){ return (((x%360)+360)%360)*Math.PI/180; }
+  if(st.ang==='grad'){ return (((x%400)+400)%400)*Math.PI/200; }
+  return x;
+}
+// the other way round: inverse functions return an angle in the current unit
+function kaGrad(st,a){
+  if(st.ang==='deg') return a*180/Math.PI;
+  if(st.ang==='grad') return a*200/Math.PI;
+  return a;
+}
+// sin/cos/tan of a right angle stay 0/1 instead of 6e-17
+function kaSnap(x){ return Math.abs(x)<1e-12?0:x; }
+function kaFn(st,key,v){
+  switch(key){
+    case 'sin': return kaSnap(Math.sin(kaRad(st,v)));
+    case 'cos': return kaSnap(Math.cos(kaRad(st,v)));
+    case 'tan':
+      if(Math.abs(Math.cos(kaRad(st,v)))<1e-12) return null;
+      return kaSnap(Math.tan(kaRad(st,v)));
+    case 'sinh': return Math.sinh(v);
+    case 'cosh': return Math.cosh(v);
+    case 'tanh': return Math.tanh(v);
+    case 'ln': return v>0?Math.log(v):null;
+    case 'log': return v>0?Math.log10(v):null;
+    case 'sqrt': return v>=0?Math.sqrt(v):null;
+    case 'cbrt': return Math.cbrt(v);
+    case 'sq': return v*v;
+    case 'cube': return v*v*v;
+    case 'inv': return v!==0?1/v:null;
+    case 'int': return Math.trunc(v);
+    case 'fact': return kaFact(v);
+    case 'ex': return Math.exp(v);
+    case 'tenx': return Math.pow(10,v);
+    case 'asin': return v<-1||v>1?null:kaGrad(st,Math.asin(v));
+    case 'acos': return v<-1||v>1?null:kaGrad(st,Math.acos(v));
+    case 'atan': return kaGrad(st,Math.atan(v));
+    case 'asinh': return Math.asinh(v);
+    case 'acosh': return v<1?null:Math.acosh(v);
+    case 'atanh': return v<=-1||v>=1?null:Math.atanh(v);
+  }
+  return null;
+}
+// Frames on the stack: an operator of higher precedence (`op`), an open
+// bracket (`paren`) or a function waiting for its argument (`fn`). Every
+// frame keeps the outer acc/op, so the outer state returns when it closes.
+// `=` and `M+`/`M−` finish everything that is pending. `=` twice repeats the
+// last operation.
+function kaFinish(st){
+  let r=kaVal(st), lo=null, lr=null;
+  if(st.op===null&&!st.stack.length){
+    if(st.lastOp!==null) return kaApply(r,st.lastOp,st.lastArg);
+    return r;
+  }
+  if(st.op!==null){
+    lo=st.op; lr=r;
+    r=kaApply(st.acc,st.op,r);
+    if(r===null) return null;
+  }
+  while(st.stack.length){
+    const t=st.stack.pop();
+    if(t.t==='fn'){
+      r=kaFn(st,t.fn,r);
+      if(r===null||!isFinite(r)) return null;
+    }
+    if(t.op!==null){
+      lo=t.op; lr=r;
+      r=kaApply(t.acc,t.op,r);
+      if(r===null) return null;
+    }
+  }
+  st.lastOp=lo; st.lastArg=lr;
+  return r;
+}
+// Entry is text (decimal separator of the UI, up to 12 digits), results are
+// numbers with full precision, rounded only for the display. `%` as on a
+// school calculator: a+b% = a + a*b/100, alone b/100. `exp` is ×10^b,
+// `pow` y^x, `root` means the y-th root of x. DEG/RAD/GRAD holds 400 gon.
+function kaPress(g,key){
+  const st=kaState(g), digit=/^[0-9]$/.test(key);
+  const sci=(g.dataset.kaKind!=='simple');
+  if(st.err){
+    if(key==='c'||key==='ce'||key==='mc'){ /* handled below */ }
+    else if(digit||key==='dot') kaZero(st);
+    else { kaShow(g,st); return; }
+  }
+  if(digit){
+    if(st.err) kaZero(st);
+    if(st.fresh){ st.entry=key; st.fresh=false; }
+    else {
+      let e=(st.entry===null)?'0':st.entry;
+      if(e==='0') e=key;
+      else if(e.replace(/[-.]/g,'').length<12) e=e+key;
+      st.entry=e;
+    }
+    st.arg=true; kaShow(g,st); return;
+  }
+  if(key==='dot'){
+    if(st.err) kaZero(st);
+    if(st.fresh){ st.entry='0.'; st.fresh=false; }
+    else {
+      let e=(st.entry===null)?'0':st.entry;
+      if(e.indexOf('.')<0) e+='.';
+      st.entry=e;
+    }
+    st.arg=true; kaShow(g,st); return;
+  }
+  if(key==='bs'){
+    if(!st.fresh){
+      let e=(st.entry===null)?'':st.entry;
+      e=e.slice(0,-1);
+      st.entry=(e===''||e==='-')?'0':e;
+      st.arg=true;
+    }
+    kaShow(g,st); return;
+  }
+  if(key==='ce'){
+    st.val=0; st.entry=null; st.fresh=true; st.arg=false;
+    kaShow(g,st); return;
+  }
+  if(key==='c'){ kaZero(st); kaShow(g,st); return; }
+  if(key==='neg'){
+    if(st.entry!==null){
+      st.entry=(st.entry.charAt(0)==='-')?st.entry.slice(1):('-'+st.entry);
+    } else {
+      st.val=-st.val;
+    }
+    st.arg=true; kaShow(g,st); return;
+  }
+  if(key==='pi'||key==='e'){
+    st.val=(key==='pi')?Math.PI:Math.E;
+    st.entry=null; st.fresh=true; st.arg=true;
+    kaShow(g,st); return;
+  }
+  if(key==='drg'){
+    st.ang=(st.ang==='deg')?'rad':(st.ang==='rad')?'grad':'deg';
+    kaShow(g,st); return;
+  }
+  if(KA_PREFIX[key]&&(sci||key!=='sqrt')){
+    if(st.arg) kaPress(g,'mul');            // 30 sin 30 = 30 x sin(30)
+    st.stack.push({t:'fn',acc:st.acc,op:st.op,fn:key});
+    st.acc=null; st.op=null; st.val=0; st.entry=null; st.fresh=true; st.arg=false;
+    kaShow(g,st); return;
+  }
+  if(KA_UNARY[key]||(!sci&&key==='sqrt')){
+    const v=kaVal(st), r=kaFn(st,key,v);
+    if(r===null||!isFinite(r)){ st.err=true; kaShow(g,st); return; }
+    st.val=r; st.entry=null; st.fresh=true; st.arg=true; kaShow(g,st); return;
+  }
+  if(key==='lparen'){
+    if(st.arg) kaPress(g,'mul');            // 2(3+4) = 2 x (3+4)
+    st.stack.push({t:'paren',acc:st.acc,op:st.op});
+    st.acc=null; st.op=null; st.val=0; st.entry=null; st.fresh=true; st.arg=false;
+    kaShow(g,st); return;
+  }
+  if(key==='rparen'){
+    let idx=-1;
+    for(let i=st.stack.length-1;i>=0;i--){ if(st.stack[i].t==='paren'){ idx=i; break; } }
+    if(idx<0){ kaShow(g,st); return; }      // no bracket open
+    let r=kaVal(st);
+    if(st.op!==null){
+      r=kaApply(st.acc,st.op,r);
+      if(r===null){ st.err=true; kaShow(g,st); return; }
+    }
+    while(st.stack.length-1>idx){
+      const t=st.stack.pop();
+      if(t.t==='fn'){ r=kaFn(st,t.fn,r); if(r===null||!isFinite(r)){ st.err=true; kaShow(g,st); return; } }
+      if(t.op!==null){ r=kaApply(t.acc,t.op,r); if(r===null){ st.err=true; kaShow(g,st); return; } }
+    }
+    const t=st.stack.pop();
+    st.acc=t.acc; st.op=t.op;
+    while(st.stack.length&&st.stack[st.stack.length-1].t==='fn'){
+      const f=st.stack.pop();                // sin(30): the bracket was its argument
+      r=kaFn(st,f.fn,r);
+      if(r===null||!isFinite(r)){ st.err=true; kaShow(g,st); return; }
+      st.acc=f.acc; st.op=f.op;
+    }
+    st.val=r; st.entry=null; st.fresh=true; st.arg=true;
+    kaShow(g,st); return;
+  }
+  if(key==='pct'){
+    let p=kaVal(st)/100;
+    if((st.op==='add'||st.op==='sub')&&st.acc!==null) p=st.acc*p;
+    st.val=p; st.entry=null; st.fresh=true; st.arg=true; kaShow(g,st); return;
+  }
+  if(key==='mc'){ st.mem=0; kaShow(g,st); return; }
+  if(key==='ms'){
+    st.mem=kaVal(st); kaShow(g,st); return;
+  }
+  if(key==='m+'||key==='m-'){
+    const v=kaFinish(st);
+    if(v===null){ st.err=true; kaShow(g,st); return; }
+    st.mem+=(key==='m+')?v:-v;
+    st.val=v; st.entry=null; st.op=null; st.acc=v; st.fresh=true; st.arg=true;
+    kaShow(g,st); return;
+  }
+  if(key==='mr'){
+    st.val=st.mem; st.entry=null; st.fresh=true; st.arg=true;
+    kaShow(g,st); return;
+  }
+  if(KA_PREC[key]!==undefined){
+    let v=kaVal(st);
+    // a function in front of this value ends here: sin 30 + 1
+    if(st.stack.length&&st.stack[st.stack.length-1].t==='fn'){
+      while(st.stack.length&&st.stack[st.stack.length-1].t==='fn'){
+        const f=st.stack.pop();
+        v=kaFn(st,f.fn,v);
+        if(v===null||!isFinite(v)){ st.err=true; kaShow(g,st); return; }
+        st.acc=f.acc; st.op=f.op;
+      }
+      st.val=v; st.entry=null; st.fresh=true; st.arg=true;
+    }
+    if(st.op!==null&&!st.arg){
+      st.op=key;                       // operator changed before the next number
+    } else if(st.op===null){
+      st.acc=v; st.op=key;
+    } else if(KA_PREC[key]>KA_PREC[st.op]
+              ||(KA_PREC[key]===KA_PREC[st.op]&&KA_RIGHT[key])){
+      st.stack.push({t:'op',acc:st.acc,op:st.op});
+      st.acc=v; st.op=key;
+    } else {
+      let r=kaApply(st.acc,st.op,v);
+      while(r!==null&&st.stack.length&&st.stack[st.stack.length-1].t==='op'){
+        const t=st.stack[st.stack.length-1];
+        if(KA_PREC[t.op]<KA_PREC[key]
+           ||(KA_RIGHT[key]&&KA_PREC[t.op]===KA_PREC[key])) break;
+        st.stack.pop();
+        r=kaApply(t.acc,t.op,r);
+      }
+      if(r===null){ st.err=true; kaShow(g,st); return; }
+      st.acc=r; st.op=key;
+    }
+    st.val=v; st.entry=null; st.fresh=true; st.arg=false; st.lastOp=null;
+    kaShow(g,st); return;
+  }
+  if(key==='eq'){
+    const r=kaFinish(st);
+    if(r===null){ st.err=true; kaShow(g,st); return; }
+    st.val=r; st.entry=null; st.acc=r; st.op=null; st.fresh=true; st.arg=true;
+    kaShow(g,st); return;
+  }
+}
+// button labels follow the layer the SHIFT key switches on
+function kaSetLabels(g,on){
+  g.querySelectorAll('[data-ka-k]').forEach(b=>{
+    const k=b.dataset.kaK;
+    if(k==='shift') return;
+    const kk=(on&&KA_SHIFT[k])?KA_SHIFT[k]:k;
+    const t=kaLabel(kk);
+    b.textContent=t;
+    b.classList.toggle('ka-sm',kk!==k&&t.length>4);
+  });
+}
+function kaBuild(g){
+  const win=g.querySelector('.ka-win');
+  if(!win) return;
+  const kind=g.dataset.kaKind||'simple';
+  const rows=KA_LAYOUT[kind];
+  if(!rows) return;
+  const size=KA_SIZE[kind]||KA_SIZE.simple, sci=(kind!=='simple');
+  const disp=sci
+    ?('<div class="ka-top">'
+      +'<button class="ka-k ka-shift" data-ka-k="shift">'+kaEsc(kaLabel('shift'))+'</button>'
+      +'<div class="ka-disp"><span class="ka-angle" data-ka-angle>'
+      +'<span class="ka-s" data-ka-s>S</span>'
+      +'<span data-ka-m="deg">DEG</span><span data-ka-m="rad">RAD</span>'
+      +'<span data-ka-m="grad">GRAD</span></span>'
+      +'<span class="ka-num" data-ka-disp>0</span></div></div>')
+    :('<div class="ka-disp"><span class="ka-num" data-ka-disp>0</span></div>');
+  let html='<div class="ka-panel'+(sci?' ka-sci':'')+'" style="width:'+size[0]
+    +'px;height:'+size[1]+'px">'+disp
+    +'<div class="ka-pad'+(sci?' ka-pad-8':'')+'">';
+  rows.forEach(r=>r.forEach(k=>{
+    html+='<button class="ka-k ka-k-'+k[2]+(k[1]>1?' ka-span':'')+'" data-ka-k="'
+      +k[0]+'">'+kaEsc(kaLabel(k[0]))+'</button>';
+  }));
+  html+='</div></div>';
+  win.innerHTML=html;
+  kaSetLabels(g,false);
+  // scale to the widget box, centred (KeepAspectRatio)
+  const w=parseFloat(g.dataset.kaW||'')||size[0];
+  const h=parseFloat(g.dataset.kaH||'')||size[1];
+  const sc=Math.min(w/size[0],h/size[1]);
+  const panel=win.querySelector('.ka-panel');
+  if(panel) panel.style.transform='scale('+sc+')';
+  kaShow(g,kaState(g));
+}
+function kaInit(g){
+  kaBuild(g);
+  const win=g.querySelector('.ka-win');
+  if(!win||win._kaInit) return;
+  win._kaInit=1;
+  win.addEventListener('click',ev=>{
+    const t=ev.target;
+    if(!t||!t.closest) return;
+    const b=t.closest('[data-ka-k]');
+    if(!b) return;
+    let key=b.dataset.kaK;
+    const st=kaState(g);
+    if(key==='shift'){
+      st.shift=!st.shift;
+      kaSetLabels(g,st.shift);
+      kaShow(g,st);
+      ev.stopPropagation();
+      return;
+    }
+    if(st.shift){
+      key=KA_SHIFT[key]||key;
+      st.shift=false;
+      kaSetLabels(g,false);
+    }
+    kaPress(g,key);
+    ev.stopPropagation();
+  });
+}
+document.querySelectorAll('g[data-ka]').forEach(g=>kaInit(g));
 </script></body></html>"""
 
 
@@ -13731,6 +14293,8 @@ def main():
     print('Effects:', rep['effects'] or '—')
     if rep.get('charts'):
         print(f'Charts (Chart maker): {rep["charts"]} widget(s)')
+    if rep.get('calculator'):
+        print(f'Calculators: {rep["calculator"]} widget(s)')
     if rep.get('audio') or rep.get('missing_audio'):
         print(f'Audio: {rep.get("audio", 0)} widget(s) embedded, '
               f'{len(rep.get("_audio_data", {}))} file(s) inline, '
